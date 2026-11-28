@@ -38,10 +38,7 @@ export class UsersService {
     return `users:resolve:v1:${hash}`;
   }
 
-  private async resolveFromDatabase(
-    id1: string,
-    id2: string,
-  ): Promise<string> {
+  private async resolveFromDatabase(id1: string, id2: string): Promise<string> {
     const existing = await this.mappings.findOneBy({ id1, id2 });
 
     if (existing) {

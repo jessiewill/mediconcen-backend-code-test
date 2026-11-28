@@ -1,9 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import {
-  TypeOrmModule,
-  TypeOrmModuleOptions,
-} from '@nestjs/typeorm';
+import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -14,9 +11,7 @@ import { UsersModule } from './users/users.module';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService): TypeOrmModuleOptions => {
-        const port = Number(
-          config.getOrThrow<string>('MYSQL_PORT'),
-        );
+        const port = Number(config.getOrThrow<string>('MYSQL_PORT'));
 
         if (!Number.isInteger(port) || port < 1 || port > 65535) {
           throw new Error('MYSQL_PORT must be a valid port number');

@@ -6,6 +6,7 @@ import { App } from 'supertest/types';
 import { DataSource, Repository } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { UserMapping } from '../src/users/user-mapping.entity';
+import { CacheService } from '../src/cache/cache.service';
 
 describe('Users API with MySQL', () => {
   let app: INestApplication<App> | undefined;
@@ -22,7 +23,13 @@ describe('Users API with MySQL', () => {
 
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(CacheService)
+      .useValue({
+        get: jest.fn().mockResolvedValue(null),
+        set: jest.fn().mockResolvedValue(undefined),
+      })
+      .compile();
 
     app = module.createNestApplication<INestApplication<App>>();
 
@@ -62,9 +69,7 @@ describe('Users API with MySQL', () => {
   });
 
   function resolve(body: object) {
-    return request(app!.getHttpServer())
-      .post('/users/resolve')
-      .send(body);
+    return request(app!.getHttpServer()).post('/users/resolve').send(body);
   }
 
   it('creates a UUID v4 and persists the mapping', async () => {

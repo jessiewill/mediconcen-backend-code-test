@@ -22,10 +22,9 @@ describe('UsersService', () => {
   };
 
   function duplicateError() {
-    const driverError = Object.assign(
-      new Error('Duplicate entry'),
-      { code: 'ER_DUP_ENTRY' },
-    );
+    const driverError = Object.assign(new Error('Duplicate entry'), {
+      code: 'ER_DUP_ENTRY',
+    });
 
     return new QueryFailedError('INSERT', [], driverError);
   }
@@ -61,9 +60,9 @@ describe('UsersService', () => {
   it('returns the existing ID without inserting', async () => {
     mappings.findOneBy.mockResolvedValueOnce(existing);
 
-    await expect(
-      service.resolve('ABC123', 'XYZ456'),
-    ).resolves.toBe(existing.userId);
+    await expect(service.resolve('ABC123', 'XYZ456')).resolves.toBe(
+      existing.userId,
+    );
 
     expect(mappings.findOneBy).toHaveBeenCalledWith({
       id1: 'ABC123',
@@ -104,9 +103,9 @@ describe('UsersService', () => {
       .mockResolvedValueOnce(existing);
     mappings.insert.mockRejectedValueOnce(duplicateError());
 
-    await expect(
-      service.resolve('ABC123', 'XYZ456'),
-    ).resolves.toBe(existing.userId);
+    await expect(service.resolve('ABC123', 'XYZ456')).resolves.toBe(
+      existing.userId,
+    );
 
     expect(mappings.findOneBy).toHaveBeenCalledTimes(2);
   });
@@ -115,26 +114,21 @@ describe('UsersService', () => {
     const error = new Error('Database unavailable');
     mappings.findOneBy.mockRejectedValueOnce(error);
 
-    await expect(
-      service.resolve('ABC123', 'XYZ456'),
-    ).rejects.toBe(error);
+    await expect(service.resolve('ABC123', 'XYZ456')).rejects.toBe(error);
 
     expect(mappings.insert).not.toHaveBeenCalled();
   });
 
   it('does not treat other database errors as duplicates', async () => {
-    const driverError = Object.assign(
-      new Error('Connection lost'),
-      { code: 'PROTOCOL_CONNECTION_LOST' },
-    );
+    const driverError = Object.assign(new Error('Connection lost'), {
+      code: 'PROTOCOL_CONNECTION_LOST',
+    });
     const error = new QueryFailedError('INSERT', [], driverError);
 
     mappings.findOneBy.mockResolvedValueOnce(null);
     mappings.insert.mockRejectedValueOnce(error);
 
-    await expect(
-      service.resolve('ABC123', 'XYZ456'),
-    ).rejects.toBe(error);
+    await expect(service.resolve('ABC123', 'XYZ456')).rejects.toBe(error);
 
     expect(mappings.findOneBy).toHaveBeenCalledTimes(1);
   });
@@ -142,21 +136,17 @@ describe('UsersService', () => {
   it('fails if a duplicate conflict has no matching stored pair', async () => {
     const error = duplicateError();
 
-    mappings.findOneBy
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(null);
+    mappings.findOneBy.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     mappings.insert.mockRejectedValueOnce(error);
 
-    await expect(
-      service.resolve('ABC123', 'XYZ456'),
-    ).rejects.toBe(error);
+    await expect(service.resolve('ABC123', 'XYZ456')).rejects.toBe(error);
   });
 
   it('returns the cached ID without querying MySQL', async () => {
     cache.get.mockResolvedValueOnce(existing.userId);
-    await expect(
-      service.resolve('ABC123', 'XYZ456'),
-    ).resolves.toBe(existing.userId);
+    await expect(service.resolve('ABC123', 'XYZ456')).resolves.toBe(
+      existing.userId,
+    );
 
     expect(mappings.findOneBy).not.toHaveBeenCalled();
     expect(mappings.insert).not.toHaveBeenCalled();

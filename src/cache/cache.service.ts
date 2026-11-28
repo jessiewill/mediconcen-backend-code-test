@@ -27,6 +27,9 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
         reconnectStrategy: false,
       },
       disableOfflineQueue: true,
+      commandOptions: {
+        timeout: 1000,
+      },
     });
 
     this.client.on('error', (error: Error) => {
@@ -55,11 +58,7 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async set(
-    key: string,
-    value: string,
-    ttlSeconds: number,
-  ): Promise<void> {
+  async set(key: string, value: string, ttlSeconds: number): Promise<void> {
     if (!this.client.isReady) {
       return;
     }

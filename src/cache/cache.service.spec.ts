@@ -27,9 +27,9 @@ describe('CacheService', () => {
     client.connect.mockResolvedValue(undefined);
     client.set.mockResolvedValue('OK');
 
-    jest.mocked(createClient).mockReturnValue(
-      client as unknown as ReturnType<typeof createClient>,
-    );
+    jest
+      .mocked(createClient)
+      .mockReturnValue(client as unknown as ReturnType<typeof createClient>);
 
     const config = new ConfigService({
       REDIS_HOST: '127.0.0.1',
@@ -70,11 +70,9 @@ describe('CacheService', () => {
   it('writes the value with an expiration', async () => {
     await service.set('test-key', 'user-id', 3600);
 
-    expect(client.set).toHaveBeenCalledWith(
-      'test-key',
-      'user-id',
-      { EX: 3600 },
-    );
+    expect(client.set).toHaveBeenCalledWith('test-key', 'user-id', {
+      EX: 3600,
+    });
   });
 
   it('skips writing when Redis is not ready', async () => {
