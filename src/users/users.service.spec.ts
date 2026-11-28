@@ -3,6 +3,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { UserMapping } from './user-mapping.entity';
 import { UsersService } from './users.service';
+import { CacheService } from '../cache/cache.service';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -10,6 +11,8 @@ describe('UsersService', () => {
   let mappings: jest.Mocked<
     Pick<Repository<UserMapping>, 'findOneBy' | 'insert'>
   >;
+
+  let cache: jest.Mocked<Pick<CacheService, 'get' | 'set'>>;
 
   const existing: UserMapping = {
     userId: '550e8400-e29b-41d4-a716-446655440000',
@@ -33,12 +36,21 @@ describe('UsersService', () => {
       insert: jest.fn(),
     };
 
+    cache = {
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue(undefined),
+    };
+
     const module = await Test.createTestingModule({
       providers: [
         UsersService,
         {
           provide: getRepositoryToken(UserMapping),
           useValue: mappings,
+        },
+        {
+          provide: CacheService,
+          useValue: cache,
         },
       ],
     }).compile();
@@ -58,6 +70,11 @@ describe('UsersService', () => {
       id2: 'XYZ456',
     });
     expect(mappings.insert).not.toHaveBeenCalled();
+    expect(cache.set).toHaveBeenCalledWith(
+      expect.stringMatching(/^users:resolve:v1:[0-9a-f]{64}$/),
+      existing.userId,
+      3600,
+    );
   });
 
   it('creates and returns a UUID v4 for a new pair', async () => {
@@ -133,5 +150,16 @@ describe('UsersService', () => {
     await expect(
       service.resolve('ABC123', 'XYZ456'),
     ).rejects.toBe(error);
+  });
+
+  it('returns the cached ID without querying MySQL', async () => {
+    cache.get.mockResolvedValueOnce(existing.userId);
+    await expect(
+      service.resolve('ABC123', 'XYZ456'),
+    ).resolves.toBe(existing.userId);
+
+    expect(mappings.findOneBy).not.toHaveBeenCalled();
+    expect(mappings.insert).not.toHaveBeenCalled();
+    expect(cache.set).not.toHaveBeenCalled();
   });
 });
